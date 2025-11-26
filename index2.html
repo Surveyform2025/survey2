@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khảo sát người dùng</title>
+    <style>
+        body {
+            font-family: "Times New Roman", Times, serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        #form-container {
+            margin: 20px 0;
+        }
+        #message {
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            text-align: center;
+            font-size: 18px;
+            display: none;
+        }
+        .success { 
+            background-color: #d4edda; 
+            color: #155724; 
+            border: 1px solid #c3e6cb;
+        }
+        .warning { 
+            background-color: #fff3cd; 
+            color: #856404; 
+            border: 1px solid #ffeaa7;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Khảo sát Ý kiến Người dùng</h1>
+        <p style="text-align: center;">Cảm ơn bạn đã tham gia khảo sát! Mỗi thiết bị chỉ được tham gia một lần.</p>
+        
+        <div id="message" class="warning">
+            Bạn đã tham gia khảo sát này trước đây. Mỗi thiết bị chỉ được gửi một lần.
+        </div>
+        
+        <div id="form-container">
+            <!-- THAY THẾ YOUR_GOOGLE_FORM_EMBED_URL BẰNG URL THỰC TẾ CỦA BẠN -->
+            <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSeCUHBgqg7HXLoNJB05tm6U5vwZGp4cBVWgI1rZVfXHAcWO0A/viewform?embedded=true" 
+                    width="100%" 
+                    height="800" 
+                    frameborder="0" 
+                    marginheight="0" 
+                    marginwidth="0"
+                    id="survey-frame">
+                Đang tải...
+            </iframe>
+        </div>
+    </div>
+
+    <script>
+        // Code JavaScript đơn giản và dễ debug
+        console.log("JavaScript đang chạy...");
+        
+        // Kiểm tra Local Storage khi trang load
+        function checkSubmission() {
+            const submitted = localStorage.getItem('surveySubmitted');
+            console.log("Trạng thái Local Storage:", submitted);
+            
+            if (submitted === 'true') {
+                // Đã submit trước đó - Ẩn form, hiện thông báo
+                document.getElementById('message').style.display = 'block';
+                document.getElementById('form-container').style.display = 'none';
+                console.log("Đã phát hiện user đã submit - Ẩn form");
+            } else {
+                // Chưa submit - Bắt đầu theo dõi
+                console.log("User chưa submit - Bắt đầu theo dõi");
+                startMonitoring();
+            }
+        }
+        
+        // Theo dõi form submission
+        function startMonitoring() {
+            console.log("Bắt đầu theo dõi form...");
+            
+            // Kiểm tra mỗi 2 giây
+            const checkInterval = setInterval(() => {
+                const iframe = document.getElementById('survey-frame');
+                if (iframe) {
+                    const currentSrc = iframe.src;
+                    console.log("Đang kiểm tra iframe src:", currentSrc);
+                    
+                    // Kiểm tra các dấu hiệu đã submit
+                    if (currentSrc.includes('/formResponse') || 
+                        currentSrc.includes('thankyou') || 
+                        currentSrc.includes('response')) {
+                        
+                        console.log("ĐÃ PHÁT HIỆN FORM SUBMIT!");
+                        localStorage.setItem('surveySubmitted', 'true');
+                        localStorage.setItem('submitTime', new Date().toISOString());
+                        
+                        clearInterval(checkInterval);
+                        showThankYouMessage();
+                    }
+                }
+            }, 2000);
+            
+            // Cũng kiểm tra khi user rời trang
+            window.addEventListener('beforeunload', function() {
+                const iframe = document.getElementById('survey-frame');
+                if (iframe && iframe.src.includes('/formResponse')) {
+                    localStorage.setItem('surveySubmitted', 'true');
+                }
+            });
+        }
+        
+        // Hiện thông báo cảm ơn
+        function showThankYouMessage() {
+            console.log("Hiển thị thông báo cảm ơn");
+            const message = document.getElementById('message');
+            message.textContent = 'Cảm ơn bạn đã tham gia khảo sát! Câu trả lời của bạn đã được ghi nhận.';
+            message.className = 'success';
+            message.style.display = 'block';
+            document.getElementById('form-container').style.display = 'none';
+        }
+        
+        // Thêm nút reset để test (sẽ tự động ẩn khi deploy)
+        function addTestButton() {
+            const testBtn = document.createElement('button');
+            testBtn.innerHTML = '🔧 TEST: Reset Form';
+            testBtn.onclick = function() {
+                localStorage.removeItem('surveySubmitted');
+                alert('Đã reset! Form sẽ hiện lại khi refresh trang.');
+                location.reload();
+            };
+            testBtn.style.cssText = `
+                position: fixed; 
+                top: 10px; 
+                right: 10px; 
+                background: #e74c3c; 
+                color: white; 
+                border: none; 
+                padding: 10px; 
+                border-radius: 5px; 
+                cursor: pointer;
+                z-index: 1000;
+            `;
+            document.body.appendChild(testBtn);
+        }
+        
+        // Khởi động
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Trang đã load xong");
+            checkSubmission();
+            addTestButton(); // Thêm nút test
+        });
+    </script>
+</body>
+</html>
